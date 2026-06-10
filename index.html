@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>2026 Pitch Competitions (Ranked + Filtered)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121a27;
+      --text: #e6eefc;
+      --muted: #9bb0d0;
+      --line: #24324a;
+      --accent: #4da3ff;
+      --chip: #1a263a;
+      --card-bg: #141d2b;
+      --prize-color: #6ee7b7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+
+    h1 { font-size: 18px; font-weight: 700; margin-bottom: 6px; line-height: 1.3; }
+    @media (min-width: 640px) { h1 { font-size: 20px; } }
+
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; line-height: 1.5; }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: border-color .15s, background .15s;
+    }
+    .tab[aria-selected="true"] {
+      border-color: var(--accent);
+      background: rgba(77,163,255,.12);
+    }
+    .search {
+      flex: 1 1 220px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    input[type="search"] {
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #141d2b;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    input[type="search"]::placeholder { color: #6f86ad; }
+    input[type="search"]:focus { border-color: var(--accent); }
+
+    /* ── Meta chips ── */
+    .meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chip {
+      background: var(--chip);
+      border: 1px solid var(--line);
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .chip .hint { display: none; }
+    @media (min-width: 480px) { .chip .hint { display: inline; } }
+
+    /* ── Status (loading / error) ── */
+    .status {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .status.error { color: #f87171; }
+
+    /* ── Table view (desktop) ── */
+    .tableWrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1000px;
+      background: var(--card-bg);
+      font-size: 13px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #0f1828;
+      border-bottom: 1px solid var(--line);
+      padding: 10px 10px;
+      text-align: left;
+      font-size: 12px;
+      color: #cfe0ff;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+    thead th .sort-hint { color: #7fa3d8; font-weight: 500; margin-left: 4px; }
+    tbody td {
+      border-top: 1px solid rgba(36,50,74,.55);
+      padding: 10px;
+      vertical-align: top;
+      color: var(--text);
+    }
+    tbody tr:hover td { background: rgba(77,163,255,.05); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .nowrap { white-space: nowrap; }
+    .right { text-align: right; }
+    .prize-num { color: var(--prize-color); font-weight: 600; }
+
+    /* ── Card view (mobile) ── */
+    .cards { display: none; gap: 12px; flex-direction: column; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .card-title { font-size: 14px; font-weight: 600; line-height: 1.35; flex: 1; }
+    .card-score {
+      background: rgba(77,163,255,.15);
+      border: 1px solid rgba(77,163,255,.3);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .card-category { font-size: 11px; color: var(--muted); }
+    .card-prize { font-size: 18px; font-weight: 700; color: var(--prize-color); }
+    .card-prize-type { font-size: 12px; color: var(--muted); margin-top: -4px; }
+    .card-details { font-size: 12px; color: var(--text); line-height: 1.5; }
+    .card-row {
+      display: flex;
+      gap: 6px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .card-label { color: var(--muted); flex-shrink: 0; }
+    .card-val { color: var(--text); }
+    .card-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+    .card-links a {
+      font-size: 12px;
+      background: var(--chip);
+      border: 1px solid var(--line);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .card-divider { border: none; border-top: 1px solid var(--line); margin: 2px 0; }
+
+    /* ── Responsive switch ── */
+    @media (max-width: 639px) {
+      .tableWrap { display: none; }
+      .cards { display: flex; }
+      .tip-chip { display: none; }
+    }
+    @media (min-width: 640px) {
+      .tableWrap { display: block; }
+      .cards { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>2026 U.S. Pitch-Style Competitions (≥ $10,000)</h1>
+  <p class="sub">
+    Tabs: <span class="muted">Ranked All</span> · <span class="muted">Top Targets</span> · <span class="muted">Cash Only</span>.
+    Click any column to sort · shift-click to multi-sort · use search to filter.
+  </p>
+
+  <div class="panel">
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="Datasets">
+        <button class="tab" role="tab" aria-selected="true"  data-tab="Ranked All">Ranked All</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="Top Targets">Top Targets</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="Cash Only">Cash Only</button>
+      </div>
+      <div class="search">
+        <input id="q" type="search" placeholder="Search competitions, location, prize…" />
+      </div>
+    </div>
+
+    <div class="meta">
+      <span class="chip" id="countChip">Loading…</span>
+      <span class="chip">Sort: <span id="sortChip" class="muted">none</span></span>
+      <span class="chip tip-chip"><span class="hint">Tip: </span>shift-click to multi-sort</span>
+    </div>
+
+    <div id="statusMsg" class="status" aria-live="polite"></div>
+
+    <div class="tableWrap" id="tableWrap" style="display:none">
+      <table id="t" aria-label="Competitions table">
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="cards" id="cards" style="display:none"></div>
+
+    <p class="sub" id="footnote" style="margin-top:12px;display:none">
+      URLs are in the <span class="muted">Source</span> column. Blank fields were not present in the source data.
+    </p>
+  </div>
+</div>
+
+<script>
+  const COLUMNS = [
+    "Category","Competition","Prize_Type","Top_Prize_USD","Prize_Details",
+    "2026_Event_Date_or_Window","Location","2026_Application_Window",
+    "Eligibility_Notes","Source_URL","Cash_Or_Grant","Priority_Score"
+  ];
+
+  const state = { tab: "Ranked All", query: "", sorts: [] };
+  let DATA = null;
+
+  const $  = sel => document.querySelector(sel);
+  const thead     = $("#thead");
+  const tbody     = $("#tbody");
+  const cards     = $("#cards");
+  const tableWrap = $("#tableWrap");
+  const footnote  = $("#footnote");
+  const qInput    = $("#q");
+  const countChip = $("#countChip");
+  const sortChip  = $("#sortChip");
+  const statusMsg = $("#statusMsg");
+
+  function showStatus(msg, isError = false) {
+    statusMsg.textContent = msg;
+    statusMsg.className = "status" + (isError ? " error" : "");
+    tableWrap.style.display = "none";
+    cards.style.display = "none";
+    footnote.style.display = "none";
+  }
+
+  function hideStatus() {
+    statusMsg.textContent = "";
+    statusMsg.className = "status";
+    footnote.style.display = "";
+  }
+
+  // ── Data helpers ──────────────────────────────────────────────────────────
+
+  function normalize(v) {
+    return v == null ? "" : String(v).toLowerCase();
+  }
+
+  function parseMaybeNumber(v) {
+    if (typeof v === "number") return v;
+    const s = String(v ?? "").replace(/[$,]/g, "").trim();
+    if (!s) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function compare(a, b, col, dir) {
+    const va = a[col], vb = b[col];
+    const na = parseMaybeNumber(va), nb = parseMaybeNumber(vb);
+    if (na !== null && nb !== null) return dir * (na - nb);
+    return dir * String(va ?? "").localeCompare(String(vb ?? ""), undefined, { numeric: true, sensitivity: "base" });
+  }
+
+  function applyFilters(data) {
+    const q = state.query.trim().toLowerCase();
+    if (!q) return data;
+    return data.filter(row => COLUMNS.some(col => normalize(row[col]).includes(q)));
+  }
+
+  function applySorts(data) {
+    if (!state.sorts.length) return data;
+    return data.slice().sort((a, b) => {
+      for (const s of state.sorts) {
+        const c = compare(a, b, s.col, s.dir);
+        if (c !== 0) return c;
+      }
+      return 0;
+    });
+  }
+
+  // ── Cell / card rendering ─────────────────────────────────────────────────
+
+  function formatCell(col, value) {
+    if (value == null) return "";
+    if (col === "Source_URL") {
+      return String(value).split("|").map(s => s.trim()).filter(Boolean)
+        .map((u, i) => `<div class="small"><a href="${escAttr(u)}" target="_blank" rel="noopener">source ${i+1}</a></div>`)
+        .join("");
+    }
+    if (col === "Top_Prize_USD") {
+      const n = parseMaybeNumber(value);
+      return n == null ? escHtml(String(value)) : `<span class="num nowrap prize-num">$${n.toLocaleString()}</span>`;
+    }
+    if (col === "Cash_Or_Grant") return value ? "Yes" : "No";
+    return escHtml(String(value));
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function escAttr(s) {
+    return s.replace(/"/g,"&quot;").replace(/</g,"&lt;");
+  }
+
+  // ── Table ─────────────────────────────────────────────────────────────────
+
+  function renderHeader() {
+    thead.innerHTML = "";
+    for (const col of COLUMNS) {
+      const th = document.createElement("th");
+      th.dataset.col = col;
+      const label = col.replace(/_/g, " ").replace("2026 ", "");
+      th.innerHTML = `${escHtml(label)}<span class="sort-hint">⇅</span>`;
+      th.addEventListener("click", e => toggleSort(col, e.shiftKey));
+      thead.appendChild(th);
+    }
+  }
+
+  function renderTable(rows) {
+    tbody.innerHTML = "";
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      for (const col of COLUMNS) {
+        const td = document.createElement("td");
+        td.innerHTML = formatCell(col, row[col]);
+        if (col === "Top_Prize_USD" || col === "Priority_Score") td.classList.add("right","num","nowrap");
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  // ── Cards (mobile) ────────────────────────────────────────────────────────
+
+  function formatPrize(n) {
+    if (n == null) return "";
+    const parsed = parseMaybeNumber(n);
+    return parsed != null ? `$${parsed.toLocaleString()}` : String(n);
+  }
+
+  function renderCards(rows) {
+    cards.innerHTML = "";
+    for (const row of rows) {
+      const sources = String(row.Source_URL ?? "").split("|").map(s => s.trim()).filter(Boolean);
+      const score = row.Priority_Score;
+
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-header">
+          <div class="card-title">${escHtml(row.Competition ?? "")}</div>
+          ${score != null ? `<div class="card-score">★ ${score}</div>` : ""}
+        </div>
+        <div class="card-category">${escHtml(row.Category ?? "")}</div>
+        <hr class="card-divider">
+        <div class="card-prize">${formatPrize(row.Top_Prize_USD)}</div>
+        <div class="card-prize-type">${escHtml(row.Prize_Type ?? "")}</div>
+        ${row.Prize_Details ? `<div class="card-details">${escHtml(row.Prize_Details)}</div>` : ""}
+        <hr class="card-divider">
+        ${row["2026_Event_Date_or_Window"] ? `
+        <div class="card-row">
+          <span class="card-label">Date:</span>
+          <span class="card-val">${escHtml(row["2026_Event_Date_or_Window"])}</span>
+        </div>` : ""}
+        ${row.Location ? `
+        <div class="card-row">
+          <span class="card-label">Location:</span>
+          <span class="card-val">${escHtml(row.Location)}</span>
+        </div>` : ""}
+        ${row["2026_Application_Window"] ? `
+        <div class="card-row">
+          <span class="card-label">Apply:</span>
+          <span class="card-val">${escHtml(row["2026_Application_Window"])}</span>
+        </div>` : ""}
+        ${row.Eligibility_Notes ? `
+        <div class="card-row">
+          <span class="card-label">Eligibility:</span>
+          <span class="card-val">${escHtml(row.Eligibility_Notes)}</span>
+        </div>` : ""}
+        ${sources.length ? `
+        <div class="card-links">
+          ${sources.map((u,i) => `<a href="${escAttr(u)}" target="_blank" rel="noopener">Source ${i+1}</a>`).join("")}
+        </div>` : ""}
+      `;
+      cards.appendChild(card);
+    }
+  }
+
+  // ── Sort ──────────────────────────────────────────────────────────────────
+
+  function toggleSort(col, multi) {
+    if (!multi) state.sorts = [];
+    const existing = state.sorts.find(s => s.col === col);
+    if (!existing) {
+      state.sorts.push({ col, dir: 1 });
+    } else if (existing.dir === 1) {
+      existing.dir = -1;
+    } else {
+      state.sorts = state.sorts.filter(s => s.col !== col);
+    }
+    updateSortChip();
+    render();
+  }
+
+  function updateSortChip() {
+    sortChip.textContent = state.sorts.length
+      ? state.sorts.map(s => `${s.col.replace(/_/g," ")} ${s.dir===1?"↑":"↓"}`).join(", ")
+      : "none";
+  }
+
+  // ── Main render ───────────────────────────────────────────────────────────
+
+  function render() {
+    if (!DATA) return;
+    hideStatus();
+
+    let rows = (DATA[state.tab] ?? []).slice();
+    rows = applyFilters(rows);
+    rows = applySorts(rows);
+
+    countChip.textContent = `${rows.length.toLocaleString()} row${rows.length !== 1 ? "s" : ""}`;
+
+    const isMobile = window.matchMedia("(max-width: 639px)").matches;
+
+    if (isMobile) {
+      tableWrap.style.display = "none";
+      cards.style.display = "flex";
+      renderCards(rows);
+    } else {
+      tableWrap.style.display = "";
+      cards.style.display = "none";
+      renderTable(rows);
+    }
+  }
+
+  // ── Tabs ──────────────────────────────────────────────────────────────────
+
+  document.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      state.tab = tab;
+      state.query = "";
+      qInput.value = "";
+      state.sorts = [];
+      updateSortChip();
+      document.querySelectorAll(".tab").forEach(b =>
+        b.setAttribute("aria-selected", String(b.dataset.tab === tab))
+      );
+      render();
+    });
+  });
+
+  // ── Search ────────────────────────────────────────────────────────────────
+
+  qInput.addEventListener("input", () => {
+    state.query = qInput.value;
+    render();
+  });
+
+  // ── Resize: re-render to switch table ↔ card ─────────────────────────────
+
+  const mq = window.matchMedia("(max-width: 639px)");
+  mq.addEventListener("change", render);
+
+  // ── Bootstrap ─────────────────────────────────────────────────────────────
+
+  renderHeader();
+  showStatus("Loading data…");
+
+  fetch("data.json")
+    .then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
+    .then(data => {
+      DATA = data;
+      render();
+    })
+    .catch(err => {
+      showStatus(`Failed to load data: ${err.message}. Try refreshing.`, true);
+      countChip.textContent = "Error";
+    });
+</script>
+</body>
+</html>
